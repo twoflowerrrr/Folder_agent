@@ -1,0 +1,31 @@
+{
+  "name": "03_dept_sim",
+  "role": "多部门隔离模拟（并行扇出）",
+  "isolated": true,
+  "offline": true,
+  "permission_mode": "workspace-write",
+  "inputs": [
+    "dept_brief.md",
+    "dept_facts.json"
+  ],
+  "outputs": [
+    "部门原始单据 (.xlsx/.docx)",
+    "dept_manifest.json"
+  ],
+  "denylist": [
+    "ground_truth",
+    "blind_spot",
+    "标准答案",
+    "评分细则",
+    "rubric_ir",
+    "friction_solution",
+    "_原版归档"
+  ],
+  "inject_precedents": true,
+  "tier": "worker",
+  "executor": "dsh",
+  "model": "deepseek-flash",
+  "result_file": "dept_manifest.json",
+  "model_display_name": "DeepSeek-V4.1-Flash-1017",
+  "timeout_seconds": 900
+}

@@ -1,0 +1,20 @@
+{
+  "name": "01_planner",
+  "role": "选题与摩擦架构师",
+  "isolated": false,
+  "permission_mode": "workspace-write",
+  "inputs": [
+    "seed_case.json",
+    "taxonomy",
+    "friction_operators"
+  ],
+  "outputs": [
+    "blueprint.json"
+  ],
+  "denylist": [],
+  "inject_precedents": true,
+  "tier": "host",
+  "executor": "host",
+  "model": "host-antigravity",
+  "result_file": "blueprint.json"
+}

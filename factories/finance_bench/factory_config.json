@@ -1,0 +1,42 @@
+{
+  "factory_id": "finance_bench",
+  "version": "v0.7.4",
+  "pools": {
+    "active_dir": "golden_pool_0.2",
+    "legacy_dir": "golden_pool",
+    "legacy_import_prefixes": ["HL_", "DS_"]
+  },
+  "control_plane_max_chars": 1200,
+  "target_score_band": {
+    "low": 60,
+    "high": 75,
+    "max_upper": 80
+  },
+  "row_thickness": {
+    "min_rows": 8,
+    "routine_max_rows": 18,
+    "default_max_data_rows": 80
+  },
+  "rubric_subitem_points": {
+    "min": 6,
+    "target": 10,
+    "max": 18,
+    "recommended_range": [8, 12]
+  },
+  "authoritative_template_domains": [
+    ".gov.cn",
+    ".gov.hk",
+    ".gov.sg",
+    ".org.cn",
+    "oecd.org",
+    "doi.org",
+    "ifrs.org",
+    "cninfo.com.cn",
+    "sse.com.cn",
+    "szse.cn",
+    "hkexnews.hk",
+    "kingdee.com",
+    "yonyou.com",
+    "sap.com"
+  ]
+}

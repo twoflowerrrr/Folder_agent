@@ -1,0 +1,22 @@
+{
+  "name": "06_adjudicator",
+  "role": "冲突仲裁与复盘官",
+  "isolated": false,
+  "permission_mode": "workspace-write",
+  "inputs": [
+    "blind_submission/",
+    "题目输入资料/",
+    "题目标准答案/",
+    "rubric_ir.json"
+  ],
+  "outputs": [
+    "verdict.json",
+    "precedent_draft.json"
+  ],
+  "denylist": [],
+  "inject_precedents": true,
+  "tier": "host",
+  "executor": "host",
+  "model": "host-antigravity",
+  "result_file": "verdict.json"
+}

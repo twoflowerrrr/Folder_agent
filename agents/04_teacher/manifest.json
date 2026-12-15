@@ -1,0 +1,23 @@
+{
+  "name": "04_teacher",
+  "role": "教师封装、全公式底稿与防作弊细则",
+  "isolated": false,
+  "permission_mode": "workspace-write",
+  "inputs": [
+    "题目输入资料/",
+    "ground_truth.json"
+  ],
+  "outputs": [
+    "题目.docx",
+    "题目标准答案/",
+    "rubric_ir.json"
+  ],
+  "denylist": [],
+  "inject_precedents": true,
+  "tier": "worker",
+  "executor": "dsh",
+  "model": "deepseek-flash",
+  "result_file": "package_meta.json",
+  "model_display_name": "DeepSeek-V4.1-Flash-1017",
+  "timeout_seconds": 1500
+}

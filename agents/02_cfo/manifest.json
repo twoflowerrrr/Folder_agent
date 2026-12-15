@@ -1,0 +1,23 @@
+{
+  "name": "02_cfo",
+  "role": "财务总监（上帝账套精算与跨部门切片）",
+  "isolated": false,
+  "permission_mode": "workspace-write",
+  "inputs": [
+    "blueprint.json",
+    "statutes"
+  ],
+  "outputs": [
+    "entity_dict.json",
+    "ground_truth.json",
+    "answer_workbook_spec.json",
+    "calc_ledger.py",
+    "dept_slices/"
+  ],
+  "denylist": [],
+  "inject_precedents": true,
+  "tier": "host",
+  "executor": "host",
+  "model": "host-antigravity",
+  "result_file": "ground_truth.json"
+}

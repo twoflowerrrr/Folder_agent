@@ -1,0 +1,27 @@
+{
+  "ticket_id": "COURT-2026-0001",
+  "created_at": "2026-12-04T16:20:20",
+  "problem_id": "hardliquod-Q13",
+  "trigger_type": "DATA_CONFLICT",
+  "stages": [
+    "02_cfo",
+    "06_adjudicator"
+  ],
+  "domain_tags": [
+    "税务",
+    "个人所得税",
+    "年终奖",
+    "底层冲突"
+  ],
+  "dispute": {
+    "claim_a": "现行Q13细则认定M4与M5年终奖申报无差额，扣除精算模型9分",
+    "claim_b": "Python逐人复算坐实M4中28名单独计税员工精确应纳税额39,178元 vs M5已缴37,100元，存在2,078元真实底层冲突"
+  },
+  "grounding_evidence": [],
+  "options": {
+    "A": "修改M5已缴额（或微调M4）使42人精算值与M5严丝合缝，确保无差额前提100%成立",
+    "B": "将2,078元少缴差额升级为正式考点并同步更新标准答案与细则"
+  },
+  "status": "pending",
+  "ruling_precedent_id": null
+}

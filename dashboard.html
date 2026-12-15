@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Swarm-RSI Mission Control</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel-2: #182133;
+    --border: #26324a;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+    line-height: 1.5;
+    padding: 20px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .title-wrap h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+  .title-wrap .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .controls { display: flex; gap: 8px; align-items: center; }
+  .btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn.active { border-color: var(--accent); color: var(--accent); }
+  .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); margin-right: 6px;
+    box-shadow: 0 0 8px var(--green);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .kpi .label { font-size: 12px; color: var(--muted); }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .kpi .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .progress-bar {
+    height: 6px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin-top: 8px;
+  }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.4s; }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 16px;
+  }
+  @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .card h2 { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--text); display: flex; justify-content: space-between; }
+  .run-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .run-tab {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer; color: var(--muted);
+  }
+  .run-tab.selected { border-color: var(--accent); color: var(--text); }
+  .flow-wrap { overflow-x: auto; padding: 12px 0; }
+  svg { width: 100%; min-width: 720px; height: 220px; }
+  .edge { stroke: #334155; stroke-width: 2; fill: none; }
+  .edge.active {
+    stroke: var(--accent); stroke-width: 2.5;
+    stroke-dasharray: 6 6; animation: dash 1s linear infinite;
+  }
+  .edge.rollback { stroke: var(--red); stroke-dasharray: 4 4; }
+  @keyframes dash { to { stroke-dashoffset: -12; } }
+  .node-box { fill: var(--panel-2); stroke: var(--border); stroke-width: 1.5; rx: 8; }
+  .node-box.done { stroke: var(--green); }
+  .node-box.running { stroke: var(--accent); stroke-width: 2.5; animation: pulse 1.6s infinite; }
+  .node-box.court { stroke: var(--amber); }
+  .node-box.failed { stroke: var(--red); }
+  @keyframes pulse {
+    0%, 100% { filter: drop-shadow(0 0 2px rgba(56,189,248,0.4)); }
+    50% { filter: drop-shadow(0 0 10px rgba(56,189,248,0.9)); }
+  }
+  .fanout-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pill {
+    font-size: 11px; padding: 4px 9px; border-radius: 99px;
+    background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .pill.done { border-color: var(--green); color: var(--green); }
+  .pill.running { border-color: var(--accent); color: var(--accent); }
+  .pill.queued { color: var(--muted); }
+  .kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .lane { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-height: 180px; }
+  .lane-title { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .task-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px; margin-bottom: 8px; font-size: 12px; cursor: pointer;
+  }
+  .task-card.running { border-left: 3px solid var(--accent); }
+  .task-card.done { border-left: 3px solid var(--green); }
+  .task-card.court { border-left: 3px solid var(--amber); }
+  .events { max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .ev {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 10px; font-size: 12px;
+  }
+  .ev .meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .empty { color: var(--muted); font-size: 12px; padding: 16px 0; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-wrap">
+    <h1>Swarm-RSI Mission Control</h1>
+    <div class="sub" id="subtitle">Loading factory state...</div>
+  </div>
+  <div class="controls">
+    <span style="font-size:12px;color:var(--muted)"><span class="dot"></span>2s 自动刷新</span>
+    <button class="btn active" id="btnFlow" onclick="setView('flow')">动态流动图</button>
+    <button class="btn" id="btnKanban" onclick="setView('kanban')">多任务泳道</button>
+  </div>
+</header>
+
+<section class="kpi-grid" id="kpiGrid"></section>
+
+<div class="main-grid">
+  <div class="card">
+    <h2>
+      <span id="mainTitle">状态机动态流动图</span>
+      <span id="telemetryBadge" style="font-size:11px;color:var(--muted)"></span>
+    </h2>
+    <div id="flowView">
+      <div class="run-tabs" id="runTabs"></div>
+      <div class="flow-wrap"><svg id="flowSvg" viewBox="0 0 880 220"></svg></div>
+      <div id="fanoutWrap"></div>
+    </div>
+    <div id="kanbanView" style="display:none">
+      <div class="kanban" id="kanbanGrid"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span>实时事件流 (events.jsonl)</span></h2>
+    <div class="events" id="eventList"></div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_STAGES = [
+  "01_planner", "02_cfo", "03_dept_sim", "04_teacher", "gate_14", "05_blind_solver", "06_adjudicator"
+];
+let currentView = "flow";
+let selectedRunId = null;
+let latestData = null;
+
+function setView(v) {
+  currentView = v;
+  document.getElementById("flowView").style.display = v === "flow" ? "block" : "none";
+  document.getElementById("kanbanView").style.display = v === "kanban" ? "block" : "none";
+  document.getElementById("btnFlow").classList.toggle("active", v === "flow");
+  document.getElementById("btnKanban").classList.toggle("active", v === "kanban");
+  document.getElementById("mainTitle").textContent = v === "flow" ? "状态机动态流动图" : "多任务并发泳道 (Kanban)";
+  if (latestData) render(latestData);
+}
+
+function getStages(pipeline) {
+  if (pipeline && pipeline.states && typeof pipeline.states === "object") {
+    const keys = Object.keys(pipeline.states);
+    if (keys.length > 0) return keys;
+  }
+  return DEFAULT_STAGES;
+}
+
+function formatElapsed(isoStr) {
+  if (!isoStr) return "";
+  const t = Date.parse(isoStr);
+  if (isNaN(t)) return "";
+  const sec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function renderKPIs(f, runs) {
+  const pct = Math.min(100, Math.round((f.total_pool / Math.max(1, f.target_count)) * 100));
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi">
+      <div class="label">冷启动进度 (${f.id})</div>
+      <div class="val">${f.total_pool} / ${f.target_count}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="hint">新池 ${f.active_golden} · 历史池 ${f.legacy_golden} · 冻结集 ${f.holdout_count}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">活体判例库</div>
+      <div class="val">${f.precedents_count}</div>
+      <div class="hint">累计命中 ${f.hits_count} 次</div>
+    </div>
+    <div class="kpi">
+      <div class="label">法庭待拍板 (court_inbox)</div>
+      <div class="val" style="color:${f.court_pending > 0 ? 'var(--amber)' : 'var(--green)'}">${f.court_pending}</div>
+      <div class="hint">按 root_cause_key 同源合并</div>
+    </div>
+    <div class="kpi">
+      <div class="label">活跃 / 最近运行任务</div>
+      <div class="val">${runs.length}</div>
+      <div class="hint">运行中: ${runs.filter(r => r.status === 'running').length}</div>
+    </div>
+  `;
+}
+
+function renderFlow(stages, runs) {
+  const tabsEl = document.getElementById("runTabs");
+  if (!runs.length) {
+    tabsEl.innerHTML = `<div class="empty">暂无运行中的任务（可运行 factory.py loop 启动，或在 runs/ 中查看历史任务）</div>`;
+  } else {
+    if (!selectedRunId || !runs.some(r => r.run_id === selectedRunId)) {
+      selectedRunId = runs[0].run_id;
+    }
+    tabsEl.innerHTML = runs.map(r => `
+      <div class="run-tab ${r.run_id === selectedRunId ? 'selected' : ''}" onclick="selectedRunId='${r.run_id}';render(latestData)">
+        ${r.run_id} · ${r.stage} (${r.status})
+      </div>
+    `).join("");
+  }
+
+  const run = runs.find(r => r.run_id === selectedRunId) || null;
+  const svg = document.getElementById("flowSvg");
+  const w = Math.max(880, stages.length * 130 + 40);
+  svg.setAttribute("viewBox", `0 0 ${w} 220`);
+
+  let html = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker></defs>`;
+
+  const curIdx = run ? stages.indexOf(run.stage) : -1;
+  stages.forEach((st, i) => {
+    const x = 20 + i * 126;
+    const y = 70;
+    if (i < stages.length - 1) {
+      const activeEdge = run && i === curIdx - 1 && run.status === "running";
+      html += `<line x1="${x + 106}" y1="${y + 32}" x2="${x + 126}" y2="${y + 32}" class="edge ${activeEdge ? 'active' : ''}" marker-end="url(#arrow)" />`;
+    }
+    let cls = "";
+    let statusText = "待命";
+    if (run) {
+      if (st === run.stage) {
+        cls = run.status === "running" ? "running" : (run.last_exit === 3 ? "court" : (run.last_exit === 2 ? "failed" : "done"));
+        statusText = run.status === "running" ? `运行中 ${formatElapsed(run.started_at)}` : `${run.status} (exit ${run.last_exit ?? 0})`;
+      } else if ((run.completed_stages && run.completed_stages.includes(st)) || (curIdx > i && curIdx !== -1)) {
+        cls = "done";
+        statusText = "已通过 ✓";
+      }
+    }
+    html += `
+      <g>
+        <rect x="${x}" y="${y}" width="106" height="64" class="node-box ${cls}" />
+        <text x="${x + 53}" y="${y + 26}" text-anchor="middle" fill="#e6edf7" font-size="11" font-weight="600">${st.slice(0, 14)}</text>
+        <text x="${x + 53}" y="${y + 46}" text-anchor="middle" fill="#8b9bb4" font-size="10">${statusText}</text>
+      </g>
+    `;
+  });
+
+  svg.innerHTML = html;
+
+  const fanEl = document.getElementById("fanoutWrap");
+  if (run && Array.isArray(run.fan_out) && run.fan_out.length > 0) {
+    fanEl.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-top:8px;">并行扇出子任务 (${run.stage}):</div><div class="fanout-list">` +
+      run.fan_out.map(f => `<span class="pill ${f.status}">${f.role}: ${f.status}${f.duration_s ? ' ' + f.duration_s + 's' : ''}</span>`).join("") +
+      `</div>`;
+  } else {
+    fanEl.innerHTML = "";
+  }
+}
+
+function renderKanban(stages, runs) {
+  const grid = document.getElementById("kanbanGrid");
+  grid.innerHTML = stages.map(st => {
+    const cards = runs.filter(r => r.stage === st).map(r => `
+      <div class="task-card ${r.status}" onclick="selectedRunId='${r.run_id}';setView('flow')">
+        <div style="font-weight:600">${r.run_id}</div>
+        <div style="color:var(--muted);font-size:11px;margin-top:3px">${r.status} · attempt ${r.attempt || 1}</div>
+      </div>
+    `).join("");
+    return `<div class="lane"><div class="lane-title">${st}</div>${cards || '<div style="color:#475569;font-size:11px">—</div>'}</div>`;
+  }).join("");
+}
+
+function renderEvents(events) {
+  const el = document.getElementById("eventList");
+  if (!events.length) {
+    el.innerHTML = `<div class="empty">暂无 telemetry/events.jsonl 事件记录。<br/>在 factory.py 加入埋点后将秒级推送。</div>`;
+    return;
+  }
+  el.innerHTML = events.map(e => `
+    <div class="ev">
+      <div class="meta"><span>${e.run_id || '-'} · ${e.type || 'EVENT'}</span><span>${e.ts || ''}</span></div>
+      <div>${e.msg || ''}</div>
+    </div>
+  `).join("");
+}
+
+function render(data) {
+  latestData = data;
+  document.getElementById("subtitle").textContent =
+    `Factory: ${data.factory.id} (${data.factory.version}) · 更新于 ${data.updated_at}`;
+  document.getElementById("telemetryBadge").textContent =
+    data.telemetry_connected ? "● telemetry/state.json 已接通" : "○ 磁盘扫描兼容模式";
+  const stages = getStages(data.pipeline);
+  renderKPIs(data.factory, data.active_runs || []);
+  if (currentView === "flow") renderFlow(stages, data.active_runs || []);
+  else renderKanban(stages, data.active_runs || []);
+  renderEvents(data.recent_events || []);
+}
+
+async function poll() {
+  try {
+    const res = await fetch("/api/state");
+    if (res.ok) render(await res.json());
+  } catch (e) {}
+}
+poll();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+{
+  "factory_id": "finance_bench",
+  "description": "财税审计 L3 难题生产、14 项门禁校准与群体→单体 AI 训练闭环工厂（有记忆增量返修 + 零喂饭盲测）",
+  "entry_state": "01_planner",
+  "max_loop_steps": 24,
+  "max_transient_retries": 2,
+  "states": {
+    "01_planner": {
+      "kind": "agent",
+      "agent": "01_planner",
+      "stdin_keys": ["run_id", "industry", "domain", "tags", "feedback_reason", "simulate_timeout_once"],
+      "mount_from_states": ["?01_planner", "?06_adjudicator"],
+      "evidence_files": ["anchors/taxonomy.json", "anchors/friction_operators.json", "anchors/planner_testpoint_playbook.md", "anchors/template_db/index.jsonl"],
+      "on_exit": {"0": "02_cfo", "2": "01_planner", "3": "COURT_PARKED"}
+    },
+    "02_cfo": {
+      "kind": "agent",
+      "agent": "02_cfo",
+      "stdin_keys": ["run_id", "industry", "domain", "tags", "feedback_reason"],
+      "mount_from_states": ["01_planner", "?02_cfo", "?06_adjudicator"],
+      "evidence_files": ["anchors/template_db/index.jsonl"],
+      "roles_output_key": "roles",
+      "on_exit": {"0": "03_dept_sim", "2": "01_planner", "3": "COURT_PARKED"}
+    },
+    "03_dept_sim": {
+      "kind": "parallel_agent",
+      "agent": "03_dept_sim",
+      "default_roles": ["sales", "warehouse", "cashier"],
+      "stdin_keys": ["run_id", "industry", "role", "role_fix_hints"],
+      "mount_from_states": ["02_cfo/dept_slices/{role}"],
+      "evidence_files": ["anchors/template_db/index.jsonl"],
+      "on_exit": {"0": "gate_03", "2": "02_cfo"}
+    },
+    "gate_03": {
+      "kind": "dept_verifier",
+      "cfo_state": "02_cfo",
+      "dept_state": "03_dept_sim",
+      "max_role_retries": 2,
+      "on_exit": {"0": "04_teacher", "2": "03_dept_sim", "3": "02_cfo"}
+    },
+    "04_teacher": {
+      "kind": "agent",
+      "agent": "04_teacher",
+      "stdin_keys": ["run_id", "industry", "domain", "tags", "feedback_reason"],
+      "mount_from_states": ["02_cfo", "03_dept_sim", "?04_teacher", "?gate_13", "?06_adjudicator"],
+      "evidence_files": ["anchors/spoiler_patterns.json"],
+      "on_exit": {"0": "gate_13", "2": "02_cfo", "3": "COURT_PARKED"}
+    },
+    "gate_13": {
+      "kind": "verifier",
+      "command": ["python3", "verifier.py", "--strict-new"],
+      "target_from_state": "04_teacher",
+      "on_exit": {"0": "05_blind_solver", "2": "04_teacher"}
+    },
+    "05_blind_solver": {
+      "kind": "agent",
+      "agent": "05_blind_solver",
+      "k_samples": 2,
+      "stdin_keys": ["run_id"],
+      "extract_prompt_from_state": "04_teacher",
+      "mount_from_states": ["04_teacher/题目输入资料"],
+      "evidence_files": [],
+      "on_exit": {"0": "06_adjudicator", "2": "05_blind_solver"}
+    },
+    "06_adjudicator": {
+      "kind": "agent",
+      "agent": "06_adjudicator",
+      "stdin_keys": ["run_id", "industry", "domain", "tags", "force_verdict"],
+      "mount_from_states": ["04_teacher", "05_blind_solver"],
+      "auto_prescore_from": {"teacher": "04_teacher", "blind": "05_blind_solver"},
+      "evidence_files": [],
+      "routes_by_verdict": {
+        "PASS_GOLDEN": "DONE_GOLDEN",
+        "TOO_EASY": "01_planner",
+        "DATA_BUG": "02_cfo",
+        "DATA_BUG_DEPT": "03_dept_sim",
+        "RUBRIC_OR_HARD": "04_teacher",
+        "ESCALATE_COURT": "COURT_PARKED"
+      }
+    }
+  }
+}

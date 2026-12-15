@@ -1,0 +1,32 @@
+{
+  "name": "05_blind_solver",
+  "role": "单模型裸考基线解题员",
+  "isolated": true,
+  "offline": true,
+  "permission_mode": "workspace-write",
+  "inputs": [
+    "task_prompt.md",
+    "题目输入资料/"
+  ],
+  "outputs": [
+    "blind_submission/"
+  ],
+  "denylist": [
+    "ground_truth",
+    "题目标准答案",
+    "标准答案",
+    "评分细则",
+    "rubric_ir",
+    "题解过程",
+    "_原版归档",
+    "blind_spot",
+    "friction_solution"
+  ],
+  "inject_precedents": false,
+  "tier": "worker",
+  "executor": "dsh",
+  "model": "deepseek-flash",
+  "result_file": "submission_meta.json",
+  "model_display_name": "DeepSeek-V4.1-Flash-1017",
+  "timeout_seconds": 1200
+}
